@@ -1,0 +1,90 @@
+# GOURDES miner: example hardened SYSTEM unit running as an unprivileged user.
+# Copy it, then replace every path, the user and the GPU uuids with your own.
+# Install (needs root):
+#   sudo cp gourdes-miner.service.example /etc/systemd/system/gourdes-miner.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now gourdes-miner
+# Why a system unit and not `systemctl --user`: on hosts with kernel.apparmor_restrict_unprivileged_userns=1
+# a --user unit runs in the HOST mount namespace, so ProtectHome=, BindPaths= and ProtectSystem= are
+# silently skipped. A system unit gets its namespaces from PID 1. run.py is started with --require-sandbox,
+# which exits 2 (no restart) if the home directory is visible anyway.
+# All paths are ABSOLUTE: %h inside EnvironmentFile= values is NOT expanded by systemd.
+#
+# /opt/gourdes-miner/env.miner (chmod 600) must define:
+#   GOURDES_RPC=https://...        (the RPC URL, possibly with a key; stays out of `systemctl show`)
+#   GOURDES_ARGS=--send --keyfile /etc/gourdes-miner/keys/hot.key --forward-to 0x... \
+#                --price-wei-per-gourde N
+# The unit itself never echoes GOURDES_RPC.
+
+[Unit]
+Description=GOURDES PoW mining client
+After=network-online.target
+Wants=network-online.target
+# Restart limit with back-off — at most 5 starts per 10 min, then the unit fails for good
+# until `sudo systemctl reset-failed gourdes-miner`.
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=gourdes
+Group=gourdes
+WorkingDirectory=/opt/gourdes-miner
+# Home is a private tmpfs, so pyopencl/pytools must not try to create ~/.cache (worker processes
+# die with EACCES); kernel binary cache off, any other cache goes to the private /tmp.
+Environment=PYOPENCL_NO_CACHE=1 XDG_CACHE_HOME=/tmp/cache
+EnvironmentFile=/opt/gourdes-miner/env.miner
+# No `sh -c` wrapper: systemd expands ${GOURDES_RPC}/$GOURDES_ARGS itself, so no shell ever holds
+# the RPC URL in its argv.
+ExecStart=/opt/gourdes-miner/.venv/bin/python /opt/gourdes-miner/run.py \
+    --rpc ${GOURDES_RPC} \
+    --config /opt/gourdes-miner/config.json \
+    --gpu-uuid GPU-<full-uuid-1>,GPU-<full-uuid-2> \
+    --cpu-threads 4 \
+    --require-sandbox \
+    $GOURDES_ARGS
+# GPUs by full uuid (see `nvidia-smi -L`) + 4 CPU threads at nice 19; pin the CPU threads to spare cores.
+#CPUAffinity=16-19
+Restart=on-failure
+RestartSec=30
+# exit 2 = bad config (a restart cannot fix it); exit 3 = safety breaker (the STOP file is on disk,
+# a restart would exit immediately anyway — stay down until a human looks).
+RestartPreventExitStatus=2 3
+
+# ---- sandbox (M-5) ----------------------------------------------------------
+# Home is a private tmpfs; ONLY the working directory (rw: STOP/status/log files) and the keyfile
+# directory + env file (ro) are bound in.
+ProtectHome=tmpfs
+BindPaths=/opt/gourdes-miner
+BindReadOnlyPaths=/etc/gourdes-miner/keys /opt/gourdes-miner/env.miner
+ProtectSystem=strict
+PrivateTmp=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictNamespaces=true
+RestrictRealtime=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=link-local multicast
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+SystemCallArchitectures=native
+KeyringMode=private
+UMask=0077
+LimitCORE=0
+# MemoryDenyWriteExecute=true: the NVIDIA OpenCL stack (pyopencl + driver 580 JIT, caches disabled) was
+# measured compiling and solving under it. Other OpenCL drivers may need it removed.
+# /dev/nvidia* stay visible because PrivateDevices is not set (DevicePolicy=closed + DeviceAllow=
+# for the nvidia nodes would be tighter; untested); the OpenCL stack needs them.
+
+[Install]
+WantedBy=multi-user.target

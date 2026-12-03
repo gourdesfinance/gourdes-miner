@@ -1,0 +1,23 @@
+{
+  "_comment": "Pinned-chain config for run.py --config. EVERY value here is a safety pin: the client refuses to start (exit 2) or stops (breaker, exit 3) when the RPC disagrees with it. Fill the addresses and code hashes from YOUR deployment: code hash = keccak256 of eth_getCode(address). chain_id 8453 = Base.",
+  "chain_id": 8453,
+  "contract": "0xdfaBce24c8C1fbEc42327fb336A229606810b497",
+  "token": "0xB614b287dA2BD9574181cF9CCA8D049d26AF22d0",
+  "contract_code_hash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+  "token_code_hash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+  "abi_file": "GourdesMiner.abi.json",
+  "rpc2": null,
+  "_rpc2": "second INDEPENDENT provider URL (different operator). When set, it must agree on chain id, code hashes, every receipt and the wallet balance; disagreement stops the client.",
+  "confirmations": 2,
+  "gas_caps": {
+    "mine": 200000,
+    "forward": 80000,
+    "cancel": 25000
+  },
+  "_gas_caps": "hard per-tx gas-limit caps; measured on a local test chain with the final contracts: mine 74,693 typical and 160,193 worst (first solution on a fresh contract), ERC-20 transfer 47,393, cancel 21,000 (protocol constant). Caps = worst x 1.25 to 1.7. Chains whose gas limit includes an L1 data component (Arbitrum) need their own measured caps. An estimate above the cap is NOT sent.",
+  "max_native_per_hour_wei": 10000000000000000,
+  "max_native_per_day_wei": 50000000000000000,
+  "_spend": "0.01 / 0.05 native per hour/day (one worst-case send at the 5 gwei default ceiling = 200k x 5 gwei = 0.001), measured from the wallet's real balance (both RPCs when rpc2 set), not from receipts.",
+  "max_consecutive_failures": 3,
+  "unconfirmed_deadline_s": 60
+}
