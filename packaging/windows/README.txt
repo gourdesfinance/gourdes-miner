@@ -29,6 +29,11 @@ Other files
                      here and will not start again until you delete this file
 
 The miner client and its safety limits are described at https://gourdes.finance/mining/
-Windows SmartScreen may warn the first time because the .bat files are not signed; choose
-"More info" and "Run anyway" only if you downloaded this zip from gourdes.finance and its sha256
-matches https://gourdes.finance/miner/SHA256SUMS.
+
+Before running the launcher, compare the ZIP's SHA-256 hash with SHA256SUMS from
+the same release at https://github.com/gourdesfinance/gourdes-miner/releases.
+If you have the GitHub CLI, verify the build provenance with:
+
+  gh attestation verify gourdes-miner-windows-x64.zip --repo gourdesfinance/gourdes-miner
+
+The .bat launchers are unsigned. Windows may still show a SmartScreen warning.

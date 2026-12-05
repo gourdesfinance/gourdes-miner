@@ -86,8 +86,22 @@ Sending needs `--send --keyfile <file>` (the key file must be mode 600 in a dire
 plus a price source (`--price-wei-per-gourde` or `--price-hook`) or an explicit `--no-profit-gate`.
 Use a dedicated hot wallet holding only gas money, and `--forward-to` to move mined coins elsewhere.
 
-Prefer a guided setup? The Windows bundle and the Docker image (https://gourdes.finance/miner/) wrap
+### Downloads and verification
+
+The [GitHub releases](https://github.com/gourdesfinance/gourdes-miner/releases) package
 `run.py` with `packaging/gourdes_start.py` (`setup`, `list`, `bench`, `test`, `mine`).
+Download the Windows x64 ZIP or Docker build context with the `SHA256SUMS` file for the same release.
+Compare the downloaded file's SHA-256 with the manifest before extracting it. On Windows, use
+`Get-FileHash .\gourdes-miner-windows-x64.zip -Algorithm SHA256`.
+
+With the GitHub CLI, verify the Windows archive's build provenance:
+
+```sh
+gh attestation verify gourdes-miner-windows-x64.zip --repo gourdesfinance/gourdes-miner --signer-workflow gourdesfinance/gourdes-miner/.github/workflows/release.yml
+```
+
+Use `gourdes-miner-docker.tar.gz` in the same command for Docker. The Windows launchers are unsigned,
+so Windows may still show a SmartScreen warning.
 
 ### Safety model (summary)
 
