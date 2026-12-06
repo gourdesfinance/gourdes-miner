@@ -39,6 +39,9 @@ with a 32-byte challenge, the 20-byte sender address and a 32-byte big-endian no
 Ethereum's keccak256, not SHA3-256). The sender is part of the hash, so a solution only works for the address
 it was found for. At most one solution is accepted per block. Full rules: https://gourdes.finance/mining/spec/
 
+The [GPU mining article](https://gourdes.finance/blog/gpu-mining-proof-of-work-token-on-an-l2/) explains how
+the client searches for a nonce and how the Base contract verifies the result.
+
 Test vector (solution 615, Base block 65,295,917):
 
 ```
